@@ -293,6 +293,43 @@ it('respects the "Accept" request header', async () => {
   )
 })
 
+it.each([
+  ['application/vnd.api+json', 'application/vnd.api+json', 'vendor'],
+  ['application/*+json', 'application/vnd-api+json', 'other'],
+  ['application/json', 'application/json; charset=utf-8', 'json'],
+])('matches the entire media type for Accept: %s', async (accept, type, id) => {
+  const handlers = await fromOpenApi(
+    createOpenApiSpec({
+      paths: {
+        '/user': {
+          get: {
+            responses: {
+              200: {
+                description: 'OK',
+                content: {
+                  'application/vnd-api+json': { example: { id: 'other' } },
+                  'application/vnd.api+json': { example: { id: 'vendor' } },
+                  'application/json-seq': { example: 'sequence' },
+                  'application/json; charset=utf-8': {
+                    example: { id: 'json' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
+  )
+
+  const response = await withHandlers(handlers, () => {
+    return fetch('http://localhost/user', { headers: { Accept: accept } })
+  })
+
+  expect(response.headers.get('content-type')).toBe(type)
+  await expect(response.json()).resolves.toEqual({ id })
+})
+
 it('responds with 201 to a POST request with a 201 response defined', async () => {
   const handlers = await fromOpenApi(
     createOpenApiSpec({

@@ -276,5 +276,9 @@ export function getAcceptedContentTypes(headers: Headers): string[] {
 }
 
 function contentTypeToRegExp(contentType: string): RegExp {
-  return new RegExp(contentType.replace(/\/+/g, '\\/').replace(/\*/g, '.+?'))
+  // Only "*" is a wildcard. Match the whole media type, allowing parameters.
+  const pattern = contentType
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*+/g, '[^/;]+')
+  return new RegExp(`^${pattern}(?:\\s*;|$)`)
 }
